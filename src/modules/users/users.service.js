@@ -14,17 +14,17 @@ function verificationUrl(token) {
 }
 
 export const usersService = {
-  list() {
-    return userRepository.list().map(toPublicUser);
+  async list() {
+    return (await userRepository.list()).map(toPublicUser);
   },
   async create({ name, email }) {
     const normalizedEmail = email.trim().toLowerCase();
-    if (userRepository.findByEmail(normalizedEmail)) {
+    if (await userRepository.findByEmail(normalizedEmail)) {
       throw new AppError(409, 'An account with that email already exists.');
     }
     const token = randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-    const id = userRepository.create({
+    const id = await userRepository.create({
       name: name.trim(),
       email: normalizedEmail,
       role: 'user',
@@ -32,15 +32,15 @@ export const usersService = {
       expiresAt,
     });
     await sendVerificationEmail({ email: normalizedEmail, name: name.trim(), url: verificationUrl(token) });
-    return toPublicUser(userRepository.findById(id));
+    return toPublicUser(await userRepository.findById(id));
   },
   async resendVerification(id) {
-    const user = userRepository.findById(id);
+    const user = await userRepository.findById(id);
     if (!user) throw new AppError(404, 'User not found.');
     if (user.verified_at) throw new AppError(409, 'This account is already verified.');
     const token = randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-    userRepository.setVerificationToken(id, hashToken(token), expiresAt);
+    await userRepository.setVerificationToken(id, hashToken(token), expiresAt);
     await sendVerificationEmail({
       email: user.email,
       name: user.name,

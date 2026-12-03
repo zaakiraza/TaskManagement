@@ -1,16 +1,16 @@
 import { commentsService } from './comments.service.js';
 
 export const commentsController = {
-  list(req, res) {
-    res.json({ comments: commentsService.list(req.params.taskId, req.user) });
+  async list(req, res) {
+    res.json({ comments: await commentsService.list(req.params.taskId, req.user) });
   },
-  create(req, res) {
+  async create(req, res) {
     res.status(201).json({
-      comment: commentsService.create(req.params.taskId, req.user, req.body.body),
+      comment: await commentsService.create(req.params.taskId, req.user, req.body.body),
     });
   },
-  delete(req, res) {
-    commentsService.delete(req.params.commentId, req.user);
+  async delete(req, res) {
+    await commentsService.delete(req.params.commentId, req.user);
     res.status(204).end();
   },
 };

@@ -10,7 +10,7 @@ function hashToken(token) {
 
 export const authService = {
   async login({ email, password }) {
-    const user = userRepository.findByEmail(email.trim().toLowerCase());
+    const user = await userRepository.findByEmail(email.trim().toLowerCase());
     if (!user || !user.password_hash || !(await bcrypt.compare(password, user.password_hash))) {
       throw new AppError(401, 'Email or password is incorrect.');
     }
@@ -18,12 +18,12 @@ export const authService = {
     return toPublicUser(user);
   },
   async verifyEmail({ token, password }) {
-    const user = userRepository.findByVerificationToken(hashToken(token));
+    const user = await userRepository.findByVerificationToken(hashToken(token));
     if (!user || !user.verification_expires_at || new Date(user.verification_expires_at) < new Date()) {
       throw new AppError(400, 'This verification link is invalid or expired. Ask an admin to resend it.');
     }
     const passwordHash = await bcrypt.hash(password, 12);
-    userRepository.updateVerification(user.id, passwordHash);
-    return toPublicUser(userRepository.findById(user.id));
+    await userRepository.updateVerification(user.id, passwordHash);
+    return toPublicUser(await userRepository.findById(user.id));
   },
 };

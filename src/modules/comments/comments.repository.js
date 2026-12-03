@@ -1,21 +1,36 @@
 import { db } from '../../config/database.js';
 
 export const commentRepository = {
-  list(taskId) {
-    return db.prepare(`
-      SELECT c.*, u.name AS author_name FROM comments c
-      JOIN users u ON u.id = c.user_id
-      WHERE c.task_id = ? ORDER BY c.created_at ASC, c.id ASC
-    `).all(taskId);
+  async list(taskId) {
+    const result = await db.execute({
+      sql: `
+        SELECT c.*, u.name AS author_name FROM comments c
+        JOIN users u ON u.id = c.user_id
+        WHERE c.task_id = ? ORDER BY c.created_at ASC, c.id ASC
+      `,
+      args: [taskId],
+    });
+    return result.rows;
   },
-  create(taskId, userId, body) {
-    return db.prepare('INSERT INTO comments (task_id, user_id, body) VALUES (?, ?, ?)')
-      .run(taskId, userId, body).lastInsertRowid;
+  async create(taskId, userId, body) {
+    const result = await db.execute({
+      sql: 'INSERT INTO comments (task_id, user_id, body) VALUES (?, ?, ?)',
+      args: [taskId, userId, body],
+    });
+    return Number(result.lastInsertRowid);
   },
-  findById(id) {
-    return db.prepare('SELECT * FROM comments WHERE id = ?').get(id);
+  async findById(id) {
+    const result = await db.execute({
+      sql: 'SELECT * FROM comments WHERE id = ?',
+      args: [id],
+    });
+    return result.rows[0];
   },
-  delete(id) {
-    return db.prepare('DELETE FROM comments WHERE id = ?').run(id).changes;
+  async delete(id) {
+    const result = await db.execute({
+      sql: 'DELETE FROM comments WHERE id = ?',
+      args: [id],
+    });
+    return result.rowsAffected;
   },
 };

@@ -2,8 +2,8 @@ import { parseId } from '../../shared/app-error.js';
 import { usersService } from './users.service.js';
 
 export const usersController = {
-  list(_req, res) {
-    res.json({ users: usersService.list() });
+  async list(_req, res) {
+    res.json({ users: await usersService.list() });
   },
   async create(req, res) {
     const user = await usersService.create(req.body);

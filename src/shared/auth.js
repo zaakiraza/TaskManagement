@@ -1,12 +1,9 @@
 import jwt from 'jsonwebtoken';
 import { AppError } from './app-error.js';
+import { jwtSecret } from './jwt-config.js';
 import { userRepository } from '../modules/users/users.repository.js';
 
 const cookieName = 'taskboard_session';
-const jwtSecret = process.env.JWT_SECRET ||
-  (process.env.NODE_ENV === 'production' ? '' : 'local-development-secret-change-before-deploy');
-
-if (!jwtSecret) throw new Error('JWT_SECRET must be set in production.');
 
 export function setSessionCookie(res, userId) {
   const token = jwt.sign({ sub: String(userId) }, jwtSecret, { expiresIn: '8h' });
@@ -23,12 +20,12 @@ export function clearSessionCookie(res) {
   res.clearCookie(cookieName, { httpOnly: true, sameSite: 'strict', path: '/' });
 }
 
-export function authenticate(req, _res, next) {
+export async function authenticate(req, _res, next) {
   try {
     const token = req.cookies[cookieName];
     if (!token) throw new AppError(401, 'Please sign in to continue.');
     const payload = jwt.verify(token, jwtSecret);
-    const user = userRepository.findById(Number(payload.sub));
+    const user = await userRepository.findById(Number(payload.sub));
     if (!user || !user.verified_at) throw new AppError(401, 'Your session is no longer valid.');
     req.user = user;
     next();

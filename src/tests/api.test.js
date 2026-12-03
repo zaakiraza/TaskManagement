@@ -3,11 +3,11 @@ import { createServer } from 'node:http';
 import { test } from 'node:test';
 
 process.env.NODE_ENV = 'test';
-process.env.DATABASE_FILE = ':memory:';
+process.env.TURSO_DATABASE_URL = 'file::memory:';
 process.env.JWT_SECRET = 'test-secret-for-api-tests';
 process.env.FRONTEND_ORIGIN = 'http://localhost:4200';
 
-const [{ default: app }, { db }, bcryptModule] = await Promise.all([
+const [{ default: app }, { db, initializeDatabase }, bcryptModule] = await Promise.all([
   import('../../app.js'),
   import('../config/database.js'),
   import('bcryptjs'),
@@ -15,6 +15,7 @@ const [{ default: app }, { db }, bcryptModule] = await Promise.all([
 const bcrypt = bcryptModule.default;
 
 test('admin invite, email verification, task assignment, comments and status workflow', async (t) => {
+  await initializeDatabase();
   const server = createServer(app);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   t.after(() => new Promise((resolve, reject) => {
@@ -24,10 +25,14 @@ test('admin invite, email verification, task assignment, comments and status wor
   const address = server.address();
   assert.ok(address && typeof address === 'object');
   const api = `http://127.0.0.1:${address.port}/api`;
-  const adminId = db.prepare(`
-    INSERT INTO users (name, email, role, password_hash, verified_at)
-    VALUES ('Admin', 'admin@example.test', 'admin', ?, datetime('now'))
-  `).run(await bcrypt.hash('admin-password-123', 4)).lastInsertRowid;
+  const adminInsert = await db.execute({
+    sql: `
+      INSERT INTO users (name, email, role, password_hash, verified_at)
+      VALUES ('Admin', 'admin@example.test', 'admin', ?, datetime('now'))
+    `,
+    args: [await bcrypt.hash('admin-password-123', 4)],
+  });
+  const adminId = Number(adminInsert.lastInsertRowid);
   assert.ok(adminId);
 
   const login = async (email, password) => fetch(`${api}/auth/login`, {
@@ -93,10 +98,14 @@ test('admin invite, email verification, task assignment, comments and status wor
   });
   assert.equal(createdTask.status, 201);
   const task = (await createdTask.json()).task;
-  const otherUserId = db.prepare(`
-    INSERT INTO users (name, email, role, password_hash, verified_at)
-    VALUES ('Taylor User', 'taylor@example.test', 'user', ?, datetime('now'))
-  `).run(await bcrypt.hash('taylor-password-123', 4)).lastInsertRowid;
+  const otherUserInsert = await db.execute({
+    sql: `
+      INSERT INTO users (name, email, role, password_hash, verified_at)
+      VALUES ('Taylor User', 'taylor@example.test', 'user', ?, datetime('now'))
+    `,
+    args: [await bcrypt.hash('taylor-password-123', 4)],
+  });
+  const otherUserId = Number(otherUserInsert.lastInsertRowid);
   const otherTaskResponse = await fetch(`${api}/tasks`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', cookie: adminCookie },

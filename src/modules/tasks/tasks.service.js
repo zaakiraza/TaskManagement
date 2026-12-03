@@ -3,15 +3,15 @@ import { userRepository } from '../users/users.repository.js';
 import { taskPriorities, taskStatuses, toPublicTask } from './tasks.model.js';
 import { taskRepository } from './tasks.repository.js';
 
-function ensureAssignee(id) {
-  const assignee = userRepository.findById(parseId(id, 'assignedUserId'));
+async function ensureAssignee(id) {
+  const assignee = await userRepository.findById(parseId(id, 'assignedUserId'));
   if (!assignee || assignee.role !== 'user' || !assignee.verified_at) {
     throw new AppError(400, 'Choose an existing, verified user to assign this task to.');
   }
 }
 
-function getTaskForUser(id, user) {
-  const task = taskRepository.findById(id);
+async function getTaskForUser(id, user) {
+  const task = await taskRepository.findById(id);
   if (!task) throw new AppError(404, 'Task not found.');
   if (user.role !== 'admin' && task.assigned_user_id !== user.id) {
     throw new AppError(403, 'You do not have access to this task.');
@@ -42,7 +42,7 @@ function positiveInteger(value, field, fallback) {
 }
 
 export const tasksService = {
-  list(user, query) {
+  async list(user, query) {
     const status = query.status || undefined;
     const priority = query.priority || undefined;
     if (status && !taskStatuses.includes(status)) throw new AppError(400, 'Invalid status filter.');
@@ -52,7 +52,7 @@ export const tasksService = {
     const assigneeId = user.role === 'admin' && query.assigneeId
       ? parseId(query.assigneeId, 'assigneeId')
       : undefined;
-    const result = taskRepository.list({
+    const result = await taskRepository.list({
       status, priority, assigneeId,
       search: typeof query.search === 'string' ? query.search.trim().slice(0, 100) : '',
       limit, offset: (page - 1) * limit,
@@ -62,35 +62,35 @@ export const tasksService = {
       pagination: { page, limit, total: result.total, pages: Math.ceil(result.total / limit) },
     };
   },
-  get(id, user) {
-    return toPublicTask(getTaskForUser(parseId(id, 'taskId'), user));
+  async get(id, user) {
+    return toPublicTask(await getTaskForUser(parseId(id, 'taskId'), user));
   },
-  create(body, user) {
+  async create(body, user) {
     const task = normalizedTask(body);
-    ensureAssignee(task.assignedUserId);
-    const id = taskRepository.create({ ...task, createdById: user.id });
-    return toPublicTask(taskRepository.findById(id));
+    await ensureAssignee(task.assignedUserId);
+    const id = await taskRepository.create({ ...task, createdById: user.id });
+    return toPublicTask(await taskRepository.findById(id));
   },
-  update(id, body) {
-    const existing = getTaskForUser(parseId(id, 'taskId'), { role: 'admin' });
+  async update(id, body) {
+    const existing = await getTaskForUser(parseId(id, 'taskId'), { role: 'admin' });
     const task = normalizedTask(body, existing);
     if (!task.title) throw new AppError(400, 'title cannot be empty.');
-    ensureAssignee(task.assignedUserId);
-    taskRepository.update(id, task);
-    return toPublicTask(taskRepository.findById(id));
+    await ensureAssignee(task.assignedUserId);
+    await taskRepository.update(id, task);
+    return toPublicTask(await taskRepository.findById(id));
   },
-  updateStatus(id, status, user) {
+  async updateStatus(id, status, user) {
     const taskId = parseId(id, 'taskId');
-    getTaskForUser(taskId, user);
-    taskRepository.updateStatus(taskId, status);
-    return toPublicTask(taskRepository.findById(taskId));
+    await getTaskForUser(taskId, user);
+    await taskRepository.updateStatus(taskId, status);
+    return toPublicTask(await taskRepository.findById(taskId));
   },
-  delete(id) {
+  async delete(id) {
     const taskId = parseId(id, 'taskId');
-    getTaskForUser(taskId, { role: 'admin' });
-    taskRepository.delete(taskId);
+    await getTaskForUser(taskId, { role: 'admin' });
+    await taskRepository.delete(taskId);
   },
-  assertCanAccess(id, user) {
+  async assertCanAccess(id, user) {
     return getTaskForUser(parseId(id, 'taskId'), user);
   },
 };
