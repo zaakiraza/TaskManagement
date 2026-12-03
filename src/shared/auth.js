@@ -5,19 +5,26 @@ import { userRepository } from '../modules/users/users.repository.js';
 
 const cookieName = 'taskboard_session';
 
+function sessionCookieOptions() {
+  const secure = process.env.NODE_ENV === 'production';
+  return {
+    httpOnly: true,
+    secure,
+    sameSite: secure ? 'none' : 'strict',
+    path: '/',
+  };
+}
+
 export function setSessionCookie(res, userId) {
   const token = jwt.sign({ sub: String(userId) }, jwtSecret, { expiresIn: '8h' });
   res.cookie(cookieName, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'strict',
+    ...sessionCookieOptions(),
     maxAge: 8 * 60 * 60 * 1000,
-    path: '/',
   });
 }
 
 export function clearSessionCookie(res) {
-  res.clearCookie(cookieName, { httpOnly: true, sameSite: 'strict', path: '/' });
+  res.clearCookie(cookieName, sessionCookieOptions());
 }
 
 export async function authenticate(req, _res, next) {

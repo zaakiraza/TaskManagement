@@ -14,6 +14,25 @@ const [{ default: app }, { db, initializeDatabase }, bcryptModule] = await Promi
 ]);
 const bcrypt = bcryptModule.default;
 
+test('production session cookies support the deployed cross-origin frontend', async () => {
+  const { setSessionCookie, clearSessionCookie } = await import('../shared/auth.js');
+  const previousNodeEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  let setOptions;
+  let clearOptions;
+  try {
+    setSessionCookie({ cookie: (_name, _token, options) => { setOptions = options; } }, 1);
+    clearSessionCookie({ clearCookie: (_name, options) => { clearOptions = options; } });
+  } finally {
+    process.env.NODE_ENV = previousNodeEnv;
+  }
+
+  assert.equal(setOptions.sameSite, 'none');
+  assert.equal(setOptions.secure, true);
+  assert.equal(clearOptions.sameSite, 'none');
+  assert.equal(clearOptions.secure, true);
+});
+
 test('admin invite, email verification, task assignment, comments and status workflow', async (t) => {
   await initializeDatabase();
   const server = createServer(app);
