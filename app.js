@@ -16,9 +16,8 @@ import { approveAuthorization, oauthProvider, publicBaseUrl, resourceMetadataUrl
 import { createTaskboardMcpServer } from './src/mcp/create-server.js';
 
 const app = express();
-const allowedOrigin = process.env.FRONTEND_ORIGIN || 'http://localhost:4200';
 
-app.use(cors({ origin: allowedOrigin, credentials: true }));
+app.use(cors({ origin: ["http://localhost:4200"], credentials: true }));
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: false, limit: '10kb' }));
 app.use(cookieParser());
