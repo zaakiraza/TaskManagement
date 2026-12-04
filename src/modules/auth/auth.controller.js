@@ -5,8 +5,8 @@ import { toPublicUser } from '../users/users.model.js';
 export const authController = {
   async login(req, res) {
     const user = await authService.login(req.body);
-    setSessionCookie(res, user.id);
-    res.json({ user });
+    const token = setSessionCookie(res, user.id);
+    res.json({ user, token });
   },
   async verifyEmail(req, res) {
     const user = await authService.verifyEmail(req.body);

@@ -21,6 +21,7 @@ export function setSessionCookie(res, userId) {
     ...sessionCookieOptions(),
     maxAge: 8 * 60 * 60 * 1000,
   });
+  return token;
 }
 
 export function clearSessionCookie(res) {
@@ -29,7 +30,9 @@ export function clearSessionCookie(res) {
 
 export async function authenticate(req, _res, next) {
   try {
-    const token = req.cookies[cookieName];
+    const authorization = req.get('authorization');
+    const bearerToken = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
+    const token = bearerToken || req.cookies[cookieName];
     if (!token) throw new AppError(401, 'Please sign in to continue.');
     const payload = jwt.verify(token, jwtSecret);
     const user = await userRepository.findById(Number(payload.sub));

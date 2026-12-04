@@ -61,7 +61,13 @@ test('admin invite, email verification, task assignment, comments and status wor
   });
   const adminLogin = await login('admin@example.test', 'admin-password-123');
   assert.equal(adminLogin.status, 200);
+  const adminLoginBody = await adminLogin.json();
+  assert.ok(adminLoginBody.token, 'login should return a bearer token for the Angular client');
   const adminCookie = adminLogin.headers.get('set-cookie').split(';')[0];
+  const bearerMe = await fetch(`${api}/auth/me`, {
+    headers: { authorization: `Bearer ${adminLoginBody.token}` },
+  });
+  assert.equal(bearerMe.status, 200);
 
   const unauthenticated = await fetch(`${api}/users`);
   assert.equal(unauthenticated.status, 401);
