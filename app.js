@@ -8,6 +8,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { initializeDatabase } from './src/config/database.js';
 import { userRepository } from './src/modules/users/users.repository.js';
 import { authRoutes } from './src/modules/auth/auth.routes.js';
+import { chatRoutes } from './src/modules/chat/chat.routes.js';
 import { commentRoutes } from './src/modules/comments/comments.routes.js';
 import { taskRoutes } from './src/modules/tasks/tasks.routes.js';
 import { userRoutes } from './src/modules/users/users.routes.js';
@@ -74,6 +75,7 @@ app.post('/api/mcp', requireMcpBearer, async (req, res, next) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/chat', chatRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/tasks/:taskId/comments', commentRoutes);
